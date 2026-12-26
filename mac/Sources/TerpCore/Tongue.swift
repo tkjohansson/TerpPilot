@@ -112,14 +112,14 @@ public enum Tongue: String, Codable, CaseIterable, Sendable {
     // Swedish negations must never be treated as affirmative actions by the planner.
     // These are supplemental safeguards: command matching already rejects negated commands.
     private static let swedishWithholds: [(String, Rule)] = [
-        ("send", #"skicka|sänd|sända"#),
+        ("send", #"skicka|sänd|sand|sända|sanda"#),
         ("share", #"dela|dela ut"#),
-        ("delete", #"radera|ta bort|släng|töm"#),
-        ("buy", #"köp|köpa|betala"#),
+        ("delete", #"radera|ta bort|släng|slang|töm"#),
+        ("buy", #"köp|köpa|kopa|betala"#),
         ("publish", #"publicera|posta"#),
         ("reply", #"svara"#),
         ("save", #"spara"#),
-        ("close", #"stäng|stänga|avsluta"#),
+        ("close", #"stäng|stang|stänga|stanga|avsluta"#),
     ].map { ($0.0, Rule(#"\b(?:inte|aldrig)\b(?:\s+\w+){0,5}\s+(?:"# + $0.1 + #")\b|\b(?:"# + $0.1 + #")\b(?:\s+\w+){0,5}\s+(?:inte|aldrig)\b"#, .caseInsensitive)) }
     /// What this forbids, once more in English, or "".
     func withheld(_ text: String) -> String {
