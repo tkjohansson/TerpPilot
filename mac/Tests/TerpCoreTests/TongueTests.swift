@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import TerpCore
 
-private let tonguesAbroad: [Tongue] = [.de, .es, .fr, .pt, .it]
-private func tongueTable(_ t: Tongue) -> TongueTable { switch t { case .de: .de; case .es: .es; case .fr: .fr; case .pt: .pt; default: .it } }
+private let tonguesAbroad: [Tongue] = [.de, .es, .fr, .pt, .it, .sv]
+private func tongueTable(_ t: Tongue) -> TongueTable { switch t { case .de: .de; case .es: .es; case .fr: .fr; case .pt: .pt; case .sv: .sv; default: .it } }
 private let tongueFill = ["{n}": "7", "{x}": "Discord", "{site}": "youtube", "{words}": "lofi beats"]
 private func tongueFilled(_ s: String) -> String { tongueFill.reduce(s) { $0.replacingOccurrences(of: $1.key, with: $1.value) }.flat }
 private func tongueBar(_ s: String) -> [String] { s.components(separatedBy: "|") }
