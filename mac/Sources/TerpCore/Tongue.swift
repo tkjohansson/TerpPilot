@@ -6,28 +6,28 @@ import Foundation
 /// What is not in the tables stays as it was said, and the brain understands it anyway. Stop, yes and no are never translated and never guessed:
 /// only the words in the table count, and a yes only in the language that is set. In English every question here goes to the same code as before.
 public enum Tongue: String, Codable, CaseIterable, Sendable {
-    case en, de, es, fr, pt, it
+    case en, de, es, fr, pt, it, sv
 
     /// Its own name, for the settings.
-    public var name: String { switch self { case .en: "English"; case .de: "Deutsch"; case .es: "Español"; case .fr: "Français"; case .pt: "Português"; case .it: "Italiano" } }
-    public var english: String { switch self { case .en: "English"; case .de: "German"; case .es: "Spanish"; case .fr: "French"; case .pt: "Portuguese"; case .it: "Italian" } }
+    public var name: String { switch self { case .en: "English"; case .de: "Deutsch"; case .es: "Español"; case .fr: "Français"; case .pt: "Português"; case .it: "Italiano"; case .sv: "Svenska" } }
+    public var english: String { switch self { case .en: "English"; case .de: "German"; case .es: "Spanish"; case .fr: "French"; case .pt: "Portuguese"; case .it: "Italian"; case .sv: "Swedish" } }
     /// What to listen for if the Mac itself runs in another language.
-    public var region: String { switch self { case .en: "en_US"; case .de: "de_DE"; case .es: "es_ES"; case .fr: "fr_FR"; case .pt: "pt_BR"; case .it: "it_IT" } }
+    public var region: String { switch self { case .en: "en_US"; case .de: "de_DE"; case .es: "es_ES"; case .fr: "fr_FR"; case .pt: "pt_BR"; case .it: "it_IT"; case .sv: "sv_SE" } }
     /// Is this language or voice, "pt-BR" or "de_AT", one of it?
     public func fits(_ code: String) -> Bool { code.lowercased().prefix { $0.isLetter } == rawValue }
     /// Shown under a question.
-    public var choice: String { switch self { case .en: "Say yes or no"; case .de: "Sag „Ja“ oder „Nein“"; case .es: "Say “sí” or “no”"; case .fr: "Say “oui” or “non”"; case .pt: "Say “sim” or “não”"; case .it: "Say “sì” or “no”" } }
+    public var choice: String { switch self { case .en: "Say yes or no"; case .de: "Sag „Ja“ oder „Nein“"; case .es: "Say “sí” or “no”"; case .fr: "Say “oui” or “non”"; case .pt: "Say “sim” or “não”"; case .it: "Say “sì” or “no”"; case .sv: "Säg ja eller nej" } }
     public var sample: String {
         switch self {
-        case .en: "Hi, this is how I sound."; case .de: "Hallo, so klinge ich."; case .es: "Hola, así sueno yo."; case .fr: "Bonjour, voici ma voix."; case .pt: "Olá, é assim que eu falo."; case .it: "Ciao, questa è la mia voce."
+        case .en: "Hi, this is how I sound."; case .de: "Hallo, so klinge ich."; case .es: "Hola, así sueno yo."; case .fr: "Bonjour, voici ma voix."; case .pt: "Olá, é assim que eu falo."; case .it: "Ciao, questa è la mia voce."; case .sv: "Hej, så här låter min röst."
         }
     }
     /// What a brain is told with each request. Nothing for English.
     var note: String { self == .en ? "" : "\n(The user speaks \(english). Write everything meant for them, such as \"say\", in \(english), also where you were told English. Names on the screen, steps and commands stay as they are.)" }
 
     // Made ready once, with the first use.
-    private static let german = Lingo(.de), spanish = Lingo(.es), french = Lingo(.fr), portuguese = Lingo(.pt), italian = Lingo(.it)
-    var lingo: Lingo? { switch self { case .en: nil; case .de: Self.german; case .es: Self.spanish; case .fr: Self.french; case .pt: Self.portuguese; case .it: Self.italian } }
+    private static let german = Lingo(.de), spanish = Lingo(.es), french = Lingo(.fr), portuguese = Lingo(.pt), italian = Lingo(.it), swedish = Lingo(.sv)
+    var lingo: Lingo? { switch self { case .en: nil; case .de: Self.german; case .es: Self.spanish; case .fr: Self.french; case .pt: Self.portuguese; case .it: Self.italian; case .sv: Self.swedish } }
     /// It takes a moment, so it is done before the first command.
     public func warm() { _ = lingo }
 
@@ -109,9 +109,25 @@ public enum Tongue: String, Codable, CaseIterable, Sendable {
         ("delete", #"losch\w*|borr\w+|elimin\w+|supprim\w+|effac\w+|apag(?:ar|ue|ues|a)|exclu(?:ir|a|as)|cancell(?:a|are|i)"#), ("buy", #"kauf(?:e|en|t)?|compr(?:ar|are|a|e|es|en|i)(?:lo|la|los|las)?|achet(?:e|es|er|ez)|acquist(?:a|are|i)"#), ("order", #"bestell(?:e|en|t)?|command(?:e|es|er|ez)|ordin(?:a|are|i)"#),
         ("save", #"(?:ab|zu)*speicher(?:e|n|t)?|sicher(?:e|n|t)|guard(?:ar|es|e|a)(?:lo|la)?|enregistr\w+|salv(?:a|ar|are|e|es|i)"#), ("close", #"(?:zu)?schlie(?:ß|ss)\w*|cierr\w+|cerrar\w*|ferm(?:e|es|er|ez)|fech(?:e|es|ar)|chiud\w+"#),
     ].map { ($0.0, Rule("\\b(?:nicht|nichts|nie|niemals|ohne|no|nunca|sin|ne|n|sans|jamais|nao|sem|non|mai|senza)" + small + #"(?!\w*[aei](?:lo|la|los|las|le|les|li|melo|selo)\b)(?:"# + $0.1 + #")\b|\b(?:"# + $0.1 + ")" + small + #"(?:nicht|nie|niemals)\b(?! (?:nur|an|vor|bevor)\b)"#, .caseInsensitive)) }
+    // Swedish negations must never be treated as affirmative actions by the planner.
+    // These are supplemental safeguards: command matching already rejects negated commands.
+    private static let swedishWithholds: [(String, Rule)] = [
+        ("send", #"skicka|sänd|sand|sända|sanda"#),
+        ("share", #"dela|dela ut"#),
+        ("delete", #"radera|ta bort|släng|slang|töm"#),
+        ("buy", #"köp|köpa|kopa|betala"#),
+        ("publish", #"publicera|posta"#),
+        ("reply", #"svara"#),
+        ("save", #"spara"#),
+        ("close", #"stäng|stang|stänga|stanga|avsluta"#),
+    ].map { ($0.0, Rule(#"\b(?:inte|aldrig)\b(?:\s+\w+){0,5}\s+(?:"# + $0.1 + #")\b|\b(?:"# + $0.1 + #")\b(?:\s+\w+){0,5}\s+(?:inte|aldrig)\b"#, .caseInsensitive)) }
     /// What this forbids, once more in English, or "".
     func withheld(_ text: String) -> String {
         guard self != .en else { return "" }
+        if self == .sv {
+            let t = Lingo.plain(text)
+            return Self.swedishWithholds.filter { $0.1.has(t) }.map { ". Don't \($0.0) it" }.joined()
+        }
         let t = text.folding(options: .diacriticInsensitive, locale: nil)
         // A bare German imperative such as “lösch” also carries a prohibition.
         return Self.withholds.filter { $0.1.has(t) }.map { ". Don't \($0.0) it" }.joined()
@@ -132,7 +148,7 @@ final class Lingo: @unchecked Sendable {
     private var open: [Open] = []
 
     private static let name = "terp?[ -]?pilot|terp"          // its own name, however the ears write it
-    private static let calls: [String] = [TongueTable.de, .es, .fr, .pt, .it].flatMap(\.calls)
+    private static let calls: [String] = [TongueTable.de, .es, .fr, .pt, .it, .sv].flatMap(\.calls)
 
     // MARK: how words are compared
 
@@ -177,7 +193,7 @@ final class Lingo: @unchecked Sendable {
 
     private static let ones = ["der", "die", "das", "den", "dem", "ein", "eine", "einen", "einer", "diese", "dieser", "jede", "jeder", "una", "esta", "esa", "cada", "une", "cette", "chaque", "pêche", "pêcher", "della", "nella", "sulla", "questa", "ogni", "uma", "essa", "da", "na", "este", "esse"]
     init(_ t: Tongue) {
-        let d: TongueTable = switch t { case .de: .de; case .es: .es; case .fr: .fr; case .pt: .pt; default: .it }
+        let d: TongueTable = switch t { case .de: .de; case .es: .es; case .fr: .fr; case .pt: .pt; case .sv: .sv; default: .it }
         table = d; tongue = t
         let polite = Self.row(d.please), either = Self.either, row = Self.row, calls = Self.calls, name = Self.name
         front = Rule("(?:(?:\(polite)) )+(?=\\S)"); back = Rule("(?: (?:\(polite)))+$")
@@ -201,7 +217,7 @@ final class Lingo: @unchecked Sendable {
         numbers = n; stops = Set(d.stop.map(Self.plain))
         // "La nueva línea de productos" is talked about, and stays.
         let one = (d.the.filter { !$0.hasSuffix("'") } + Self.ones).map(Self.esc).joined(separator: "|")
-        let of = switch t { case .de: "von|ist|war"; case .es: "de|del"; case .fr: "de|du|d['’]\\w+"; case .pt: "de|do|da|dos|das"; default: "di|del|dello|della|dei|degli|delle|dell['’]\\w+" }
+        let of = switch t { case .de: "von|ist|war"; case .es: "de|del"; case .fr: "de|du|d['’]\\w+"; case .pt: "de|do|da|dos|das"; case .sv: "av|fran|från"; default: "di|del|dello|della|dei|degli|delle|dell['’]\\w+" }
         func marks(_ all: [String]) -> Rule { Rule("[ ,.]*(?<!\\b(?:\(one)) )\\b(?:\(all.map(Self.esc).joined(separator: "|")))\\b(?! (?:\(of))\\b)[,.]? *", .caseInsensitive) }
         lines = [(marks(d.paragraph), "\n\n"), (marks(d.line), "\n")]
         let slots = ["n": "(\\d+|\(either(Array(n.keys))))", "x": "(\\S+(?: \\S+){0,4})", "words": "(\\S.*)", "site": "(\(Reflexes.engines.keys.sorted { $0.count > $1.count }.joined(separator: "|")))"]
