@@ -146,10 +146,17 @@ private func tongueBar(_ s: String) -> [String] { s.components(separatedBy: "|")
         for x in tongueBar(no) { #expect(t.verdict(x) == false, "\(x)") }
         #expect(t.verdict("Pas de problème.") != true)
     }
-    /// The yes of one language is nobody else's.
+    /// Swedish and German share "ja", but their longer answers stay distinct.
     @Test func neverAcrossLanguages() {
-        let yes: [Tongue: String] = [.en: "yes", .de: "ja", .es: "sí", .fr: "oui", .pt: "sim", .it: "sì"]
-        for t in Tongue.allCases { for (o, y) in yes { #expect((t.verdict(y) == true) == (t == o), "\(t) \(y)") } }
+        let answers: [String: Set<Tongue>] = [
+            "yes": [.en], "ja": [.de, .sv], "sí": [.es], "oui": [.fr], "sim": [.pt], "sì": [.it],
+            "ja bitte": [.de], "ja tack": [.sv],
+        ]
+        for t in Tongue.allCases {
+            for (answer, languages) in answers {
+                #expect((t.verdict(answer) == true) == languages.contains(t), "\(t) \(answer)")
+            }
+        }
         for t in tonguesAbroad { for x in ["sure", "yeah", "do it", "go ahead", "delete it"] { #expect(t.verdict(x) != true, "\(t) \(x)") } }
         #expect(Tongue.pt.verdict("no") == nil && Tongue.es.verdict("no") == false && Tongue.it.verdict("no") == false && Tongue.fr.verdict("no") == nil)
         #expect(Tongue.en.verdict("nein") == nil && Tongue.es.verdict("nein") == nil)
