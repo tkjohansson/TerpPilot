@@ -1,0 +1,41 @@
+name: Check Actions and build TerpPilot in Swedish
+on:
+  push:
+    branches: [ci/check-swedish-build]
+
+permissions: {}
+
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "GitHub Actions started"
+
+  mac:
+    needs: startup
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift build --build-tests
+      - run: swift test --no-parallel
+      - name: Test practice mode without a model
+        timeout-minutes: 3
+        run: swift run TerpPilot --try "$RUNNER_TEMP/terppilot-practice"
+      - run: ./build.sh --dmg
+      - run: hdiutil verify build/TerpPilot.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TerpPilot-macOS-svenska
+          path: mac/build/TerpPilot.dmg
+          if-no-files-found: error
+          retention-days: 14
