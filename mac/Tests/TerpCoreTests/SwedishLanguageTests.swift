@@ -34,5 +34,7 @@ import Testing
         #expect(Tongue.sv.withheld("Skicka inte meddelandet").contains("Don't send it"))
         #expect(Tongue.sv.withheld("Radera inte filen").contains("Don't delete it"))
         #expect(Tongue.sv.withheld("Köp inte varan").contains("Don't buy it"))
+        #expect(Tongue.sv.withheld("Köpa inte").contains("Don't buy it"))
+        #expect(Tongue.sv.withheld("Sänd inte brevet").contains("Don't send it"))
     }
 }
