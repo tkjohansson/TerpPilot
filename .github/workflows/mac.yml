@@ -1,5 +1,6 @@
 name: mac
 on:
+  workflow_dispatch:
   push:
     branches: [try-mac, main]
     paths: ['mac/**', .github/workflows/mac.yml]
@@ -32,6 +33,13 @@ jobs:
         run: swift run TerpPilot --try "$RUNNER_TEMP/terppilot-practice"
       - name: The app itself, as somebody builds it at home
         run: ./build.sh --dmg --install && ls -la build && codesign -dv --entitlements - /Applications/TerpPilot.app
+      - name: Save a downloadable Mac disk image
+        uses: actions/upload-artifact@v4
+        with:
+          name: TerpPilot-macOS-svenska
+          path: mac/build/TerpPilot.dmg
+          if-no-files-found: error
+          retention-days: 14
       - name: The practice window, without a model
         continue-on-error: true
         timeout-minutes: 5
