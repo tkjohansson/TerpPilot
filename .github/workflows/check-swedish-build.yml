@@ -14,7 +14,8 @@ jobs:
 
   mac:
     needs: startup
-    runs-on: macos-26
+    # Use a standard Intel Mac when the hosted arm64 pool is full.
+    runs-on: macos-26-intel
     timeout-minutes: 40
     permissions:
       contents: read
@@ -25,17 +26,23 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: swift --version
+      - run: sw_vers && uname -m && swift --version
+      - name: Cross-compile the release for Apple silicon and verify the image
+        run: |
+          sed 's/swift build -c release/swift build --arch arm64 -c release/g' build.sh > build-arm64.sh
+          zsh build-arm64.sh --dmg
+          lipo build/TerpPilot.app/Contents/MacOS/TerpPilot -verify_arch arm64
+          codesign --verify --strict build/TerpPilot.app
+          hdiutil verify build/TerpPilot.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TerpPilot-macOS-svenska-arm64
+          path: mac/build/TerpPilot.dmg
+          if-no-files-found: error
+          retention-days: 14
+      # Intel can run the test suite natively, but cannot execute an arm64 app.
       - run: swift build --build-tests
       - run: swift test --no-parallel
       - name: Test practice mode without a model
         timeout-minutes: 3
         run: swift run TerpPilot --try "$RUNNER_TEMP/terppilot-practice"
-      - run: ./build.sh --dmg
-      - run: hdiutil verify build/TerpPilot.dmg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TerpPilot-macOS-svenska
-          path: mac/build/TerpPilot.dmg
-          if-no-files-found: error
-          retention-days: 14
